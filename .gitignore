@@ -1,0 +1,5 @@
+node_modules/
+main.bundle.js
+simulation_worker.bundle.js
+*.log
+.DS_Store
