@@ -45,7 +45,7 @@ console.log("PASS injected worker bundle parses");
 const built = await readFile(path.join(root, "1.1.0", "main.mod.js"), "utf8");
 assert(
     built.includes(
-        'import { PolyMod, MixinType } from "https://cdn.polymodloader.com/cb/polytrackmods/PolyModLoader/0.6.3/PolyTypes.js";',
+        'import { PolyMod, MixinType } from "https://cdn.polymodloader.com/pml/PolyModLoader/0.6.3/PolyTypes.js";',
     ),
     "Built mod has the wrong PolyTypes import URL",
 );
