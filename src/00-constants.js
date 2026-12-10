@@ -1,6 +1,6 @@
 const MOD_ID = "polytrack-neural-driver";
 const MOD_NAME = "PolyTrack Neural Driver";
-const MOD_VERSION = "1.1.0";
+const MOD_VERSION = "1.1.1";
 const GAME_VERSION = "0.6.3";
 
 const STORAGE_SETTINGS = "ptnd.settings.v2";

@@ -3,7 +3,7 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 const srcDir = path.join(root, "src");
-const outDir = path.join(root, "1.1.0");
+const outDir = path.join(root, "1.1.1");
 const outFile = path.join(outDir, "main.mod.js");
 
 const files = (await readdir(srcDir))

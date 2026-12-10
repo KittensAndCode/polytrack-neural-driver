@@ -12,7 +12,7 @@ comes from a real physics episode or it is not recorded.
 
 1. Host this repository publicly (GitHub Pages, a normal web server, etc.).
 2. In PolyModLoader, add the repository's **root URL** as a mod URL.
-3. Apply/reload PolyTrack. The manifest selects version `1.1.0` for `0.6.3`.
+3. Apply/reload PolyTrack. The manifest selects version `1.1.1` for `0.6.3`.
 4. Press **F8** to show or hide the Neural Driver panel. The bind can be changed
    in PolyModLoader's keybind settings.
 
@@ -108,7 +108,7 @@ network is validated and auto-saved to browser storage.
 
 Performed in this environment:
 
-- Built `1.1.0/main.mod.js` from the source fragments and checked it with
+- Built `1.1.1/main.mod.js` from the source fragments and checked it with
   `node --check`.
 - Injected the worker mixin into the real `simulation_worker.bundle.js` and
   checked the resulting script with `node --check`.
@@ -168,7 +168,7 @@ node tools/build.mjs
 node tools/verify.mjs
 ```
 
-`tools/build.mjs` concatenates the fragments into `1.1.0/main.mod.js` because
+`tools/build.mjs` concatenates the fragments into `1.1.1/main.mod.js` because
 PolyModLoader may import cached mods from a `blob:` URL, where relative module
 imports would fail. `tools/verify.mjs` performs the static checks listed above.
 
