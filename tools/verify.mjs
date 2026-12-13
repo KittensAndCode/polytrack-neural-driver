@@ -42,7 +42,7 @@ await writeFile(injectedPath, injectedWorker);
 execFileSync(node, ["--check", injectedPath], { stdio: "pipe" });
 console.log("PASS injected worker bundle parses");
 
-const built = await readFile(path.join(root, "1.1.1", "main.mod.js"), "utf8");
+const built = await readFile(path.join(root, "1.1.2", "main.mod.js"), "utf8");
 assert(
     built.includes(
         'import { PolyMod, MixinType } from "https://cdn.polymodloader.com/pml/PolyModLoader/0.6.3/PolyTypes.js";',
@@ -51,8 +51,28 @@ assert(
 );
 assert(built.includes("export const polyMod = new NeuralDriverMod();"), "Built mod does not export polyMod");
 assert((built.match(/^\s*import\s/mg) || []).length === 1, "Built mod must have exactly one import");
-execFileSync(node, ["--check", path.join(root, "1.1.1", "main.mod.js")], { stdio: "pipe" });
+execFileSync(node, ["--check", path.join(root, "1.1.2", "main.mod.js")], { stdio: "pipe" });
 console.log("PASS built mod parses and has one valid import");
+
+// The worker queues messages until its async startup finishes, but the game's
+// realtime Init handler starts a loop that reads a `let` declared later in
+// startup. Sending Init before the worker is ready therefore throws a TDZ
+// error. The trainer must PING first and only send Init from the PONG path.
+const trainerSource = await readFile(path.join(root, "src", "70-trainer.js"), "utf8");
+const configureBody = trainerSource.slice(
+    trainerSource.indexOf("    configure(capture) {"),
+    trainerSource.indexOf("    sendInitialConfiguration() {"),
+);
+assert(
+    configureBody.includes("messageType: MSG.PING") &&
+        !configureBody.includes("postMessage({ ...capture.init"),
+    "Training worker Init must wait for the PONG readiness handshake",
+);
+assert(
+    trainerSource.includes("this.sendInitialConfiguration();"),
+    "PONG handler must send the initial worker configuration",
+);
+console.log("PASS training worker waits for startup before sending Init");
 
 const fragments = [];
 for (const name of [

@@ -13,6 +13,7 @@ class TrainingManager {
         this.trackKey = null;
         this.trackInfo = null;
         this.pending = null;
+        this.pendingCapture = null;
         this.nextRequestId = 1;
         this.configRequestId = null;
         this.pingRequestId = null;
@@ -35,6 +36,7 @@ class TrainingManager {
         this.ready = false;
         this.busy = false;
         this.pending = null;
+        this.pendingCapture = null;
         this.configRequestId = this.nextRequestId++;
         this.pingRequestId = this.nextRequestId++;
 
@@ -71,22 +73,18 @@ class TrainingManager {
 
         this.handlers.onStatus?.("Creating training worker…");
         try {
-            // The captured Init supplies the real 0.6.3 track-part collision
-            // configuration, car mass offset, and collision shape vertices.
-            // isRealtime is forced true so the worker installs its cheap 60 Hz
-            // no-op loop instead of the non-realtime 0 ms polling loop. Our
-            // cars are stepped manually and are not placed in the worker's
-            // own car list.
-            worker.postMessage({ ...capture.init, isRealtime: true });
-            worker.postMessage({
-                messageType: MSG.CONFIGURE,
-                requestId: this.configRequestId,
-                trackKey: capture.key,
-                track: cloneData(capture.track),
-            });
+            // Do not send Init yet. Messages posted before the worker finishes
+            // loading are queued and replayed by the game's worker startup
+            // code, which has not initialized its realtime clock variables at
+            // that point. A realtime Init replayed early throws a TDZ error
+            // ("Cannot access 'o' before initialization"). PING is safe to
+            // replay because the injected handler only posts PONG and
+            // returns. PONG is delivered after the startup task completes, so
+            // it is a reliable readiness signal.
+            this.pendingCapture = capture;
             worker.postMessage({ messageType: MSG.PING, requestId: this.pingRequestId });
         } catch (error) {
-            this.fail(`Could not configure training worker: ${safeErrorMessage(error)}`, true);
+            this.fail(`Could not contact training worker: ${safeErrorMessage(error)}`, true);
             return;
         }
 
@@ -98,6 +96,32 @@ class TrainingManager {
                 );
             }
         }, 12000);
+    }
+
+    sendInitialConfiguration() {
+        const capture = this.pendingCapture;
+        if (!capture || !this.worker) return;
+        this.pendingCapture = null;
+        try {
+            // The captured Init supplies the real 0.6.3 track-part collision
+            // configuration, car mass offset, and collision shape vertices.
+            // isRealtime is forced true so the worker installs its cheap 60 Hz
+            // no-op loop instead of the non-realtime 0 ms polling loop. Our
+            // cars are stepped manually and are not placed in the worker's
+            // own car list.
+            this.worker.postMessage({ ...capture.init, isRealtime: true });
+            this.worker.postMessage({
+                messageType: MSG.CONFIGURE,
+                requestId: this.configRequestId,
+                trackKey: capture.key,
+                track: cloneData(capture.track),
+            });
+        } catch (error) {
+            this.fail(`Could not configure training worker: ${safeErrorMessage(error)}`, true);
+            return;
+        }
+
+        clearTimeout(this.configTimer);
         this.configTimer = setTimeout(() => {
             if (!this.ready) this.fail("Training worker timed out while decoding the track", true);
         }, 20000);
@@ -179,6 +203,10 @@ class TrainingManager {
             if (data.requestId !== this.pingRequestId) return;
             clearTimeout(this.pingTimer);
             this.pingTimer = null;
+            // PONG is only delivered after the worker's startup task has
+            // finished, so Init can no longer be replayed before the worker's
+            // realtime clock variables are initialized.
+            this.sendInitialConfiguration();
             return;
         }
 
@@ -241,6 +269,7 @@ class TrainingManager {
         this.pingTimer = null;
         this.pending = null;
         this.busy = false;
+        this.pendingCapture = null;
         this.ready = false;
         if (terminate && this.worker) {
             try {
@@ -273,6 +302,7 @@ class TrainingManager {
         this.ready = false;
         this.busy = false;
         this.pending = null;
+        this.pendingCapture = null;
         this.trackInfo = null;
     }
 }

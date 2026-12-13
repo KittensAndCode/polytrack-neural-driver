@@ -1,0 +1,5 @@
+<h2>PolyTrack Neural Driver</h2>
+<p>A self-training neural-network driver for PolyTrack 0.6.3.</p>
+<p>It captures the real track and car physics from the game's simulation worker, evolves a population of feed-forward networks inside a separate simulation worker, and can drive the player car with the best evolved or saved network.</p>
+<p><strong>Press F8</strong> to open the panel. Start a training run with <em>Start</em>, then enable <em>AI</em> to let the current champion drive the live car. The panel also provides pause, resume, stop, reset, save/load, and population/mutation/elite settings.</p>
+<p>Training uses real telemetry only: position, rotation, speed, steering, wheel contacts, checkpoints, collisions and finish state. There are no synthetic sensor readings or fabricated fitness values.</p>
